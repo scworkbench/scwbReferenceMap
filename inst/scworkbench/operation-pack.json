@@ -1,23 +1,11 @@
 {
-  "schema_version": "scworkbench.operation_pack.v3",
-  "pack_abi_version": "3",
-  "identity_scheme": "scworkbench.operation_pack.canonical_json.v1",
+  "schema_version": "scworkbench.operation_pack.current",
   "namespace": "scwbreferencemap",
   "package": {
     "name": "scwbReferenceMap",
     "version": "0.2.0"
   },
   "backend": "R",
-  "compatibility": {
-    "scworkbench": {
-      "minimum": "0.1.2",
-      "maximum_exclusive": "0.2.0"
-    },
-    "pack_abi": {
-      "minimum": "3",
-      "maximum": "3"
-    }
-  },
   "entry_point": "scwbReferenceMap::register_operation_pack",
   "operations": [
     {
@@ -30,26 +18,25 @@
         {
           "name": "reference_matrix",
           "kind": "matrix",
-          "required": true,
-          "alignment": "cell_and_feature_ordered"
+          "participation": "selected",
+          "read_mode": "metadata_only"
         },
         {
           "name": "reference_space",
           "kind": "space",
-          "required": true,
-          "alignment": "cell_ordered"
+          "participation": "selected"
         },
         {
           "name": "reference_annotation",
           "kind": "cell_vector",
-          "required": false,
-          "alignment": "cell_ordered"
+          "participation": "selected",
+          "required": false
         },
         {
           "name": "reference_continuous",
           "kind": "cell_vector_family",
-          "required": false,
-          "alignment": "cell_ordered"
+          "participation": "selected",
+          "required": false
         }
       ],
       "params_schema": {
@@ -126,9 +113,7 @@
       "registry_reads": [
         {
           "name": "holdout_metadata",
-          "category": "authenticated_core_registry_snapshot",
           "kind": "ordered_cell_metadata",
-          "reader": "read_ordered_cell_metadata",
           "matrix_input": "reference_matrix",
           "field_parameters": [
             {
@@ -138,51 +123,24 @@
             }
           ],
           "row_order": "matrix_effective_cell_order_v1",
-          "missing_value_policy": "preserve_null_v1",
-          "call_discipline": "single_use"
+          "missing_value_policy": "preserve_null_v1"
         }
       ],
-      "typed_space_reads": [
+      "space_reads": [
         {
           "name": "reference_coordinates",
           "input": "reference_space",
-          "reader": "read_typed_space",
-          "kind": "space",
           "role": "candidate",
           "selection": {
             "policy": "full_input_axis_v1"
           },
-          "chunk_size_parameter": "space_chunk_size",
-          "call_discipline": "ordered_partition_exactly_once"
-        }
-      ],
-      "dimension_policies": [
-        {
-          "output": "heldout_predictions",
-          "policy": "data_dependent_table_v1"
-        },
-        {
-          "output": "calibration_metrics",
-          "policy": "data_dependent_table_v1"
-        },
-        {
-          "output": "thresholds",
-          "policy": "data_dependent_table_v1"
-        },
-        {
-          "output": "coverage_limitations",
-          "policy": "data_dependent_table_v1"
+          "chunk_size_parameter": "space_chunk_size"
         }
       ],
       "outputs": [
         {
           "name": "calibration",
-          "category": "terminal_artifact",
           "kind": "model_ref",
-          "storage_profile": "model_ref_contained_tree_v1",
-          "allocated_id_key": "calibration_id",
-          "required": true,
-          "promotion_group": "calibration",
           "contained_model_sibling_closure_policy": {
             "policy": "staged_contained_model_sibling_closure_v1",
             "engine": "scwbreferencemap",
@@ -203,43 +161,27 @@
         },
         {
           "name": "heldout_predictions",
-          "category": "terminal_artifact",
           "kind": "obs_table",
-          "storage_profile": "terminal_primitive_v1",
-          "allocated_id_key": "heldout_predictions_id",
-          "required": true,
-          "promotion_group": "calibration",
-          "table_type": "reference_map_heldout_predictions"
+          "table_type": "reference_map_heldout_predictions",
+          "entity_kind": "cell"
         },
         {
           "name": "calibration_metrics",
-          "category": "terminal_artifact",
           "kind": "obs_table",
-          "storage_profile": "terminal_primitive_v1",
-          "allocated_id_key": "calibration_metrics_id",
-          "required": true,
-          "promotion_group": "calibration",
-          "table_type": "reference_map_calibration_metrics"
+          "table_type": "reference_map_calibration_metrics",
+          "entity_kind": "calibration_metric"
         },
         {
           "name": "thresholds",
-          "category": "terminal_artifact",
           "kind": "obs_table",
-          "storage_profile": "terminal_primitive_v1",
-          "allocated_id_key": "thresholds_id",
-          "required": true,
-          "promotion_group": "calibration",
-          "table_type": "reference_map_thresholds"
+          "table_type": "reference_map_thresholds",
+          "entity_kind": "threshold"
         },
         {
           "name": "coverage_limitations",
-          "category": "terminal_artifact",
           "kind": "obs_table",
-          "storage_profile": "terminal_primitive_v1",
-          "allocated_id_key": "coverage_limitations_id",
-          "required": true,
-          "promotion_group": "calibration",
-          "table_type": "reference_map_coverage_limitations"
+          "table_type": "reference_map_coverage_limitations",
+          "entity_kind": "holdout_category"
         }
       ],
       "dependencies": [
@@ -249,7 +191,7 @@
           "name": "scworkbench",
           "version": {
             "scheme": "r_package_version_constraint_v1",
-            "specifier": ">=0.1.0,<0.2.0"
+            "specifier": ">=0.1.14,<0.2.0"
           },
           "disposition": "required",
           "import_probe": "wb_prim_model_ref"
@@ -314,63 +256,6 @@
           "thresholds"
         ]
       },
-      "replay_equivalence": {
-        "calibration": "loadable_reference",
-        "heldout_predictions": "exact_canonical_value",
-        "calibration_metrics": "exact_canonical_value",
-        "thresholds": "exact_canonical_value",
-        "coverage_limitations": "exact_canonical_value"
-      },
-      "retained_parameters": [
-        {
-          "name": "holdout_group_field",
-          "source": "effective_parameter_value",
-          "parameter": "holdout_group_field",
-          "required": true
-        },
-        {
-          "name": "k_values",
-          "source": "effective_parameter_value",
-          "parameter": "k_values",
-          "required": true
-        },
-        {
-          "name": "primary_k",
-          "source": "effective_parameter_value",
-          "parameter": "primary_k",
-          "required": true
-        },
-        {
-          "name": "distance_statistic",
-          "source": "effective_parameter_value",
-          "parameter": "distance_statistic",
-          "required": true
-        },
-        {
-          "name": "support_quantiles",
-          "source": "effective_parameter_value",
-          "parameter": "support_quantiles",
-          "required": true
-        },
-        {
-          "name": "primary_continuous_key",
-          "source": "effective_parameter_value",
-          "parameter": "primary_continuous_key",
-          "required": false
-        },
-        {
-          "name": "space_chunk_size",
-          "source": "effective_parameter_value",
-          "parameter": "space_chunk_size",
-          "required": true
-        },
-        {
-          "name": "query_chunk_size",
-          "source": "effective_parameter_value",
-          "parameter": "query_chunk_size",
-          "required": true
-        }
-      ],
       "public_interface": {
         "intent": [
           "reference",
@@ -475,28 +360,22 @@
         {
           "name": "in_space",
           "kind": "space",
-          "required": true,
-          "alignment": "cell_ordered"
+          "participation": "selected"
         },
         {
           "name": "reference_space",
           "kind": "space",
-          "required": true,
-          "alignment": "cell_ordered"
+          "participation": "reference"
         },
         {
           "name": "neighbors",
           "kind": "obs_table",
-          "required": true,
-          "alignment": "none",
-          "effective_cell_coverage": "reference_only"
+          "participation": "reference"
         },
         {
           "name": "calibration",
           "kind": "model_ref",
-          "required": true,
-          "alignment": "model_linked",
-          "effective_cell_coverage": "reference_only"
+          "participation": "reference"
         }
       ],
       "params_schema": {
@@ -580,30 +459,24 @@
         },
         "additionalProperties": false
       },
-      "typed_space_reads": [
+      "space_reads": [
         {
           "name": "query_coordinates",
           "input": "in_space",
-          "reader": "read_typed_space",
-          "kind": "space",
           "role": "query",
           "selection": {
             "policy": "full_input_axis_v1"
           },
-          "chunk_size_parameter": "space_chunk_size",
-          "call_discipline": "ordered_partition_exactly_once"
+          "chunk_size_parameter": "space_chunk_size"
         },
         {
           "name": "reference_coordinates",
           "input": "reference_space",
-          "reader": "read_typed_space",
-          "kind": "space",
           "role": "candidate",
           "selection": {
             "policy": "full_input_axis_v1"
           },
-          "chunk_size_parameter": "space_chunk_size",
-          "call_discipline": "ordered_partition_exactly_once"
+          "chunk_size_parameter": "space_chunk_size"
         }
       ],
       "self_linked_contained_model_reads": [
@@ -625,22 +498,6 @@
       ],
       "dimension_policies": [
         {
-          "output": "support_call",
-          "policy": "authenticated_output_axes_v1",
-          "shape": "one_per_cell",
-          "cell_axis": {
-            "source": "effective_cells_v1",
-            "input": "in_space"
-          },
-          "row_order": "input_cell_order_v1",
-          "missing_values": "forbidden"
-        },
-        {
-          "output": "accepted_annotation",
-          "policy": "data_dependent_table_v1"
-        },
-        {
-          "schema": "scworkbench.operation_pack.standalone_sparse_cell_family_policy.v1",
           "output": "numeric_outputs",
           "policy": "standalone_sparse_cell_family_v1",
           "axis_source": {
@@ -656,114 +513,56 @@
           "maximum_keys": 64,
           "maximum_rows": 1000000,
           "maximum_id_bytes": 1024,
-          "maximum_control_bytes": 67108864,
-          "policy_identity": {
-            "scheme": "scworkbench.operation_pack.standalone_sparse_cell_family_policy.v1",
-            "scope": "policy excluding policy_identity",
-            "sha256": "e8123bfefa7a491e779554dcdc6384ff4a66cb5734a364d7f6fbf45c7d50d9c0"
-          }
-        },
-        {
-          "output": "per_query_summary",
-          "policy": "data_dependent_table_v1"
-        },
-        {
-          "output": "categorical_estimates",
-          "policy": "data_dependent_table_v1"
-        },
-        {
-          "output": "continuous_estimates",
-          "policy": "data_dependent_table_v1"
-        },
-        {
-          "output": "continuous_acceptance",
-          "policy": "data_dependent_table_v1"
-        },
-        {
-          "output": "grouped_summary",
-          "policy": "data_dependent_table_v1"
+          "maximum_control_bytes": 67108864
         }
       ],
       "outputs": [
         {
           "name": "support_call",
-          "category": "terminal_artifact",
           "kind": "cell_vector",
-          "storage_profile": "terminal_primitive_v1",
-          "allocated_id_key": "support_call_id",
-          "required": true,
-          "promotion_group": "transfer",
-          "value_kind": "categorical"
+          "value_kind": "categorical",
+          "axis_source": "in_space"
         },
         {
           "name": "accepted_annotation",
-          "category": "terminal_artifact",
           "kind": "obs_table",
-          "storage_profile": "terminal_primitive_v1",
-          "allocated_id_key": "accepted_annotation_id",
-          "required": true,
-          "promotion_group": "transfer",
-          "table_type": "reference_map_accepted_annotation"
+          "table_type": "reference_map_accepted_annotation",
+          "entity_kind": "query_cell"
         },
         {
           "name": "numeric_outputs",
-          "category": "terminal_artifact",
           "kind": "cell_vector_family",
-          "storage_profile": "terminal_primitive_v1",
-          "allocated_id_key": "numeric_outputs_id",
-          "required": true,
-          "promotion_group": "transfer",
           "value_kind": "continuous"
         },
         {
           "name": "per_query_summary",
-          "category": "terminal_artifact",
           "kind": "obs_table",
-          "storage_profile": "terminal_primitive_v1",
-          "allocated_id_key": "per_query_summary_id",
-          "required": true,
-          "promotion_group": "transfer",
-          "table_type": "reference_map_per_query"
+          "table_type": "reference_map_per_query",
+          "entity_kind": "query_cell"
         },
         {
           "name": "categorical_estimates",
-          "category": "terminal_artifact",
           "kind": "obs_table",
-          "storage_profile": "terminal_primitive_v1",
-          "allocated_id_key": "categorical_estimates_id",
-          "required": true,
-          "promotion_group": "transfer",
-          "table_type": "reference_map_categorical_estimates"
+          "table_type": "reference_map_categorical_estimates",
+          "entity_kind": "query_cell_k"
         },
         {
           "name": "continuous_estimates",
-          "category": "terminal_artifact",
           "kind": "obs_table",
-          "storage_profile": "terminal_primitive_v1",
-          "allocated_id_key": "continuous_estimates_id",
-          "required": true,
-          "promotion_group": "transfer",
-          "table_type": "reference_map_continuous_estimates"
+          "table_type": "reference_map_continuous_estimates",
+          "entity_kind": "query_cell_vector_k"
         },
         {
           "name": "continuous_acceptance",
-          "category": "terminal_artifact",
           "kind": "obs_table",
-          "storage_profile": "terminal_primitive_v1",
-          "allocated_id_key": "continuous_acceptance_id",
-          "required": true,
-          "promotion_group": "transfer",
-          "table_type": "reference_map_continuous_acceptance"
+          "table_type": "reference_map_continuous_acceptance",
+          "entity_kind": "query_cell_vector"
         },
         {
           "name": "grouped_summary",
-          "category": "terminal_artifact",
           "kind": "obs_table",
-          "storage_profile": "terminal_primitive_v1",
-          "allocated_id_key": "grouped_summary_id",
-          "required": true,
-          "promotion_group": "transfer",
-          "table_type": "reference_map_grouped_summary"
+          "table_type": "reference_map_grouped_summary",
+          "entity_kind": "support_call"
         }
       ],
       "dependencies": [
@@ -773,7 +572,7 @@
           "name": "scworkbench",
           "version": {
             "scheme": "r_package_version_constraint_v1",
-            "specifier": ">=0.1.0,<0.2.0"
+            "specifier": ">=0.1.14,<0.2.0"
           },
           "disposition": "required",
           "import_probe": "wb_prim_obs_table"
@@ -872,66 +671,6 @@
           "support_call"
         ]
       },
-      "replay_equivalence": {
-        "support_call": "exact_canonical_value",
-        "accepted_annotation": "exact_canonical_value",
-        "numeric_outputs": "exact_canonical_value",
-        "per_query_summary": "exact_canonical_value",
-        "categorical_estimates": "exact_canonical_value",
-        "continuous_estimates": "exact_canonical_value",
-        "continuous_acceptance": "exact_canonical_value",
-        "grouped_summary": "exact_canonical_value"
-      },
-      "retained_parameters": [
-        {
-          "name": "dims",
-          "source": "effective_parameter_value",
-          "parameter": "dims",
-          "required": false
-        },
-        {
-          "name": "supported_threshold",
-          "source": "effective_parameter_value",
-          "parameter": "supported_threshold",
-          "required": true
-        },
-        {
-          "name": "out_of_reference_threshold",
-          "source": "effective_parameter_value",
-          "parameter": "out_of_reference_threshold",
-          "required": true
-        },
-        {
-          "name": "support_output_key",
-          "source": "effective_parameter_value",
-          "parameter": "support_output_key",
-          "required": true
-        },
-        {
-          "name": "annotation_output_key",
-          "source": "effective_parameter_value",
-          "parameter": "annotation_output_key",
-          "required": true
-        },
-        {
-          "name": "continuous_output_keys",
-          "source": "effective_parameter_value",
-          "parameter": "continuous_output_keys",
-          "required": false
-        },
-        {
-          "name": "continuous_acceptance",
-          "source": "effective_parameter_value",
-          "parameter": "continuous_acceptance",
-          "required": true
-        },
-        {
-          "name": "space_chunk_size",
-          "source": "effective_parameter_value",
-          "parameter": "space_chunk_size",
-          "required": true
-        }
-      ],
       "public_interface": {
         "intent": [
           "reference",

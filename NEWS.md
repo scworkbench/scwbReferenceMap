@@ -9,7 +9,9 @@
   including acceptance of both supported and borderline queries.
 - Gated transfer now rejects calibrations with incomplete reference annotations
   so missing neighbor labels cannot inflate annotation confidence.
-- Raised the minimum compatible scWorkbench version to 0.1.2.
+- Ported declarations and readers to the current SDK in scWorkbench 0.1.14.
+  Transfer uses SDK reference participation for independent reference axes and
+  verifies the supplied reference space against the retained calibration link.
 
 # scwbReferenceMap 0.1.0
 

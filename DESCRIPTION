@@ -12,12 +12,12 @@ Authors@R: c(
   )
 Author: Hendrik A. de Weerd [aut, cre]
 Maintainer: Hendrik A. de Weerd <dirkdeweerd.work@gmail.com>
-Description: Explicitly activated ABI v3 operation pack for dataset-agnostic,
+Description: Explicitly activated current-SDK operation pack for dataset-agnostic,
     leave-one-category-out reference-map calibration and authenticated transfer
     of categorical annotations and continuous reference vectors.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Depends: R (>= 4.1.0)
-Imports: jsonlite, scworkbench, stats
-Suggests: BPCells, DBI, fs, Matrix, RANN, RSQLite
+Imports: jsonlite, scworkbench (>= 0.1.14), stats
+Suggests: BPCells, DBI, fs, Matrix, RANN, RSQLite, scwbRepresentation
 RoxygenNote: 7.3.3

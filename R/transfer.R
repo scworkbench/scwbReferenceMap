@@ -1,11 +1,14 @@
 .run_reference_map_transfer <- function(readers, writers, params, context) {
   query <- .refmap_read_space(readers$query_coordinates,
-    context$typed_space_reads$query_coordinates)
+    context$space_reads$query_coordinates)
   reference <- .refmap_read_space(readers$reference_coordinates,
-    context$typed_space_reads$reference_coordinates)
+    context$space_reads$reference_coordinates)
   .refmap_assert(ncol(query) == ncol(reference),
     "Query and reference spaces have different dimensions.")
   verified <- readers$calibration_payload()
+  .refmap_assert(identical(verified$source_space_id,
+      context$input_ids$reference_space),
+    "Calibration was fitted to a different reference space.")
   calibration <- .refmap_read_calibration(verified)
   reference_cells <- as.character(unlist(calibration$reference$cell_id,
     use.names = FALSE))

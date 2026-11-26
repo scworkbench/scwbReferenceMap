@@ -2,10 +2,8 @@ reference_map_activate_pack <- function() {
   library(scworkbench)
   qualified <- "scwbreferencemap::reference_map_calibrate"
   if (qualified %in% wb_list_ops()) return(invisible(TRUE))
-  path <- system.file("scworkbench", "operation-pack.json",
-    package = "scwbReferenceMap")
-  if (!nzchar(path)) stop("scwbReferenceMap is not installed")
-  wb_operation_pack_activate(path, lib.loc = .libPaths())
+  wb_operation_pack_load("scwbReferenceMap")
+  wb_operation_pack_load("scwbRepresentation")
   invisible(TRUE)
 }
 
@@ -30,6 +28,7 @@ reference_map_fixture <- function(annotation = TRUE, continuous = TRUE,
   }
   wb_add_space(bundle, "reference", reference)
   wb_add_space(bundle, "query", query)
+  wb_add_space(bundle, "union", rbind(reference, query))
   counts <- Matrix::Matrix(matrix(seq_len(24L), nrow = 2L,
     dimnames = list(c("g1", "g2"), reference_cells)), sparse = TRUE)
   wb_attach_matrix(bundle, "RNA", counts, feature_type = "gene")
@@ -73,6 +72,14 @@ reference_map_calibrate <- function(x) {
     "scwbreferencemap::reference_map_calibrate", inputs = inputs)
 }
 
+reference_map_neighbors <- function(x) {
+  wb_session_run_op(wb_session_new(), x$bundle,
+    "scwbrepresentation::knn_neighbors",
+    inputs = list(space = "union", query_cells = x$query_cells,
+      candidate_cells = x$reference_cells, k = 3L, include_query = FALSE,
+      space_chunk_size = 2L, min_cells = 1L))
+}
+
 reference_map_ledger <- function(x) {
   rows <- lapply(seq_along(x$query_cells), function(i) {
     distance <- sqrt(rowSums((x$reference - matrix(x$query[i, ],
@@ -84,7 +91,7 @@ reference_map_ledger <- function(x) {
   })
   scworkbench::wb_prim_obs_table(do.call(rbind, rows),
     table_type = "knn_neighbors", entity_kind = "cell",
-    meta = list(space_id = "reference", k = 3L, include_query = FALSE))
+    meta = list(space_id = "union", k = 3L, include_query = FALSE))
 }
 
 reference_map_promote_calibration <- function(x, calibration) {
@@ -96,13 +103,19 @@ reference_map_promote_calibration <- function(x, calibration) {
   list(promotion = promoted, model_id = model_id)
 }
 
-reference_map_transfer <- function(x, model_id, ledger = reference_map_ledger(x),
+reference_map_transfer <- function(x, model_id, ledger = NULL,
     supported_threshold = .2, out_of_reference_threshold = 20,
-    reference_space = "reference", continuous_acceptance = NULL) {
+    reference_space = "reference", continuous_acceptance = NULL,
+    session = wb_session_new()) {
+  if (is.null(ledger)) {
+    neighbors <- reference_map_neighbors(x)
+    session <- neighbors$session
+    ledger <- wb_ref_run(neighbors$run$run_id, "neighbors")
+  }
   inputs <- list(
       in_space = "query", reference_space = reference_space,
       neighbors = ledger,
-      calibration = wb_ref_artifact(model_id, "model"),
+      calibration = wb_ref_artifact(model_id, "calibration"),
       supported_threshold = supported_threshold,
       out_of_reference_threshold = out_of_reference_threshold,
       support_output_key = "map_support",
@@ -112,6 +125,6 @@ reference_map_transfer <- function(x, model_id, ledger = reference_map_ledger(x)
     inputs$continuous_output_keys <- "mapped_trajectory"
   if (!is.null(continuous_acceptance))
     inputs$continuous_acceptance <- continuous_acceptance
-  wb_session_run_op(wb_session_new(), x$bundle,
+  wb_session_run_op(session, x$bundle,
     "scwbreferencemap::reference_map_transfer", inputs = inputs)
 }

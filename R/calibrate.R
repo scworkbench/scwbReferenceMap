@@ -1,6 +1,6 @@
 .run_reference_map_calibrate <- function(readers, writers, params, context) {
   space <- .refmap_read_space(readers$reference_coordinates,
-    context$typed_space_reads$reference_coordinates)
+    context$space_reads$reference_coordinates)
   cells <- rownames(space)
   metadata <- readers$holdout_metadata()
   .refmap_assert(identical(as.character(unlist(metadata$cell_id,

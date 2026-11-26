@@ -4,7 +4,18 @@ test_reference_map_end_to_end_contract <- function() {
   metadata_before <- wb_meta(x$bundle, cells = x$reference_cells,
     cols = c("cell_id", "donor"))
   calibration <- reference_map_calibrate(x)
-  stopifnot(setequal(names(calibration$run$outputs), c("calibration",
+  donor <- metadata_before$donor
+  distances <- as.matrix(stats::dist(x$reference))
+  expected_distance <- vapply(seq_along(donor), function(i)
+    sort(distances[i, donor != donor[i]])[[2L]], numeric(1))
+  expected_threshold <- stats::quantile(expected_distance, c(.8, .95),
+    names = FALSE, type = 7)
+  stopifnot(isTRUE(all.equal(
+      calibration$run$outputs$heldout_predictions$table$distance_statistic,
+      expected_distance, tolerance = 1e-12)),
+    isTRUE(all.equal(calibration$run$outputs$thresholds$table$threshold,
+      expected_threshold, tolerance = 1e-12)),
+    setequal(names(calibration$run$outputs), c("calibration",
     "calibration_metrics", "coverage_limitations", "heldout_predictions",
     "thresholds")),
     identical(calibration$run$outputs$heldout_predictions$table$cell_id,
@@ -19,7 +30,13 @@ test_reference_map_end_to_end_contract <- function() {
   retained <- reference_map_promote_calibration(x, calibration)
   transfer <- reference_map_transfer(x, retained$model_id)
   summary <- transfer$run$outputs$per_query_summary$table
-  stopifnot(identical(summary$query_cell_id, x$query_cells),
+  expected <- reference_map_ledger(x)$table
+  expected_distance <- as.numeric(tapply(expected$distance,
+    factor(expected$query_cell_id, levels = x$query_cells), stats::median))
+  stopifnot(!any(x$query_cells %in% x$reference_cells),
+    isTRUE(all.equal(summary$distance_statistic, expected_distance,
+      tolerance = 1e-12)),
+    identical(summary$query_cell_id, x$query_cells),
     identical(summary$support_call,
       c("supported", "borderline", "out_of_reference")),
     identical(transfer$run$outputs$support_call$cell_id, x$query_cells),
@@ -43,9 +60,6 @@ test_reference_map_end_to_end_contract <- function() {
     identical(transfer$run$params$out_of_reference_threshold, 20),
     identical(transfer$run$params$continuous_acceptance$mode,
       "support_only"))
-  promoted <- wb_session_promote_current(x$bundle, transfer$session,
-    outputs = names(transfer$run$outputs), created_by = "synthetic-contract")
-  stopifnot(all(promoted$promoted$status == "ok"))
   TRUE
 }
 
@@ -146,10 +160,16 @@ test_reference_map_optional_modes_and_negatives_contract <- function() {
     silent = TRUE)
   reversed <- try(reference_map_transfer(x, retained$model_id,
     supported_threshold = 5, out_of_reference_threshold = 2), silent = TRUE)
+  wb_add_space(x$bundle, "reference_alias", x$reference)
   mismatched <- try(reference_map_transfer(x, retained$model_id,
-    reference_space = "query"), silent = TRUE)
-  stopifnot(inherits(rejected, "try-error"), inherits(reversed, "try-error"),
-    inherits(mismatched, "try-error"))
+    reference_space = "reference_alias"), silent = TRUE)
+  stopifnot(inherits(rejected, "try-error"),
+    grepl("Neighbor distances do not authenticate", as.character(rejected),
+      fixed = TRUE),
+    inherits(reversed, "try-error"),
+    inherits(mismatched, "try-error"),
+    grepl("Calibration was fitted to a different reference space",
+      as.character(mismatched), fixed = TRUE))
   TRUE
 }
 
@@ -192,7 +212,7 @@ test_reference_map_coverage_leakage_and_stability_contract <- function() {
   TRUE
 }
 
-test_reference_map_replay_promotion_reopen_and_dependency_contract <- function() {
+test_reference_map_replay_promotion_reopen_contract <- function() {
   x <- reference_map_fixture()
   root <- x$root
   on.exit({
@@ -201,8 +221,15 @@ test_reference_map_replay_promotion_reopen_and_dependency_contract <- function()
   }, add = TRUE)
   calibration <- reference_map_calibrate(x)
   retained <- reference_map_promote_calibration(x, calibration)
-  first <- reference_map_transfer(x, retained$model_id)
-  second <- reference_map_transfer(x, retained$model_id)
+  neighbors <- reference_map_neighbors(x)
+  ledger_promotion <- wb_session_promote_current(x$bundle, neighbors$session,
+    outputs = names(neighbors$run$outputs), created_by = "synthetic-ledger")
+  stopifnot(all(ledger_promotion$promoted$status == "ok"))
+  neighbor_id <- ledger_promotion$promoted$artifact_id[
+    ledger_promotion$promoted$output == "neighbors"]
+  ledger <- wb_ref_artifact(neighbor_id, "neighbors")
+  first <- reference_map_transfer(x, retained$model_id, ledger)
+  second <- reference_map_transfer(x, retained$model_id, ledger)
   stopifnot(identical(first$run$outputs, second$run$outputs),
     identical(first$run$outputs$per_query_summary$table$query_cell_id,
       x$query_cells))
@@ -228,15 +255,10 @@ test_reference_map_replay_promotion_reopen_and_dependency_contract <- function()
     all(vapply(reopened, function(value) inherits(value, "wb_primitive"),
       logical(1))))
 
-  operation$dependencies <- c(list(list(requirement_id = "missing_fixture",
-    kind = "r_package", name = "scwbDefinitelyMissingFixture",
-    version = list(scheme = "r_package_version_constraint_v1",
-      specifier = ">=1.0.0,<2.0.0"), disposition = "required",
-    import_probe = "missing_export")), operation$dependencies)
-  missing <- tryCatch(getFromNamespace(".wb_operation_pack_v2_preflight",
-    "scworkbench")(operation, list(), list(), registration = list(
-      identity = list(backend = "R"))), error = identity)
-  stopifnot(inherits(missing, "wb_operation_pack_error"),
-    grepl("unavailable", conditionMessage(missing), fixed = TRUE))
+  summary_id <- promoted$promoted$artifact_id[
+    promoted$promoted$output == "per_query_summary"]
+  lineage <- wb_prov_artifact_lineage(x$bundle, summary_id, direction = "upstream")
+  stopifnot(all(paste0("artifact:", c(retained$model_id, neighbor_id)) %in%
+      lineage$nodes$id))
   TRUE
 }

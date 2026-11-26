@@ -70,9 +70,16 @@ promotion closure.
 
 ## Core support
 
-ABI v3 now admits an explicit `effective_cell_coverage: "reference_only"`
-declaration for the authenticated neighbor ledger and frozen self-linked
-calibration model. They remain fully identity- and provenance-bound but do not
-filter the disjoint query-cell axis. See
-[CORE_LIMITATION.md](CORE_LIMITATION.md) for the resolved preflight limitation.
-PyBench is unchanged.
+Use scWorkbench 0.1.14 or later in the 0.1 series and activate the installed
+pack with `wb_operation_pack_load("scwbReferenceMap")`. The current SDK gives
+the reference space, neighbor ledger and calibration reference participation
+while the query space supplies the selected axis. See
+[CORE_LIMITATION.md](CORE_LIMITATION.md) for the mapping from the older ABI.
+
+A ledger can come from `scwbrepresentation::knn_neighbors`. Run it on a union
+in the same coordinate frame, supplying query and candidate cell IDs in the
+order of their respective spaces. Request at least the largest calibrated k
+and set `include_query = FALSE`. Use `wb_ref_run(run_id, "neighbors")` in the
+same session or `wb_ref_artifact(artifact_id, "neighbors")` after promotion.
+Refer to the promoted calibration with
+`wb_ref_artifact(calibration_id, "calibration")`.
