@@ -60,6 +60,12 @@ test_reference_map_end_to_end_contract <- function() {
     identical(transfer$run$params$out_of_reference_threshold, 20),
     identical(transfer$run$params$continuous_acceptance$mode,
       "support_only"))
+  numeric <- transfer$run$outputs$numeric_outputs
+  zero <- numeric$key == "diagnostic.normalized_entropy" & numeric$value == 0
+  stopifnot(any(zero), all(1 / numeric$value[zero] == Inf))
+  promoted <- wb_session_promote_current(x$bundle, transfer$session,
+    outputs = names(transfer$run$outputs), created_by = "synthetic-contract")
+  stopifnot(all(promoted$promoted$status == "ok"))
   TRUE
 }
 
@@ -255,6 +261,10 @@ test_reference_map_replay_promotion_reopen_contract <- function() {
     all(vapply(reopened, function(value) inherits(value, "wb_primitive"),
       logical(1))))
 
+  restored <- reopened[[which(promoted$promoted$output == "numeric_outputs")]]
+  original <- first$run$outputs$numeric_outputs
+  fields <- c("key", "cell_id", "value", "value_type", "meta")
+  stopifnot(identical(restored[fields], original[fields], num.eq = FALSE))
   summary_id <- promoted$promoted$artifact_id[
     promoted$promoted$output == "per_query_summary"]
   lineage <- wb_prov_artifact_lineage(x$bundle, summary_id, direction = "upstream")

@@ -255,12 +255,16 @@
     query_cells[is.finite(value)])
   writers$declare_sparse_cell_family_layout("numeric_outputs",
     names(numeric), unname(numeric_cells))
+  numeric_values <- unlist(Map(function(value, cells) value[cells], numeric,
+    numeric_cells), use.names = FALSE)
+  # The retained sparse family stores zero without a sign. Match that
+  # representation before sealing the output (pure-label entropy can be -0).
+  numeric_values[numeric_values == 0] <- 0
   numeric_family <- scworkbench::wb_prim_cell_vector_family(
     key = unlist(Map(function(key, cells) rep(key, length(cells)),
       names(numeric), numeric_cells), use.names = FALSE),
     cell_id = unlist(numeric_cells, use.names = FALSE),
-    value = unlist(Map(function(value, cells) value[cells], numeric,
-      numeric_cells), use.names = FALSE), value_type = "continuous",
+    value = numeric_values, value_type = "continuous",
     meta = list(primary_continuous_key = config$primary_continuous_key,
       caller_output_keys = as.list(output_keys)))
   support <- stats::setNames(per_query_table$support_call, query_cells)
