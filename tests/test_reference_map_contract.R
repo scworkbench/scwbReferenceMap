@@ -65,7 +65,10 @@ test_reference_map_end_to_end_contract <- function() {
   stopifnot(any(zero), all(1 / numeric$value[zero] == Inf))
   promoted <- wb_session_promote_current(x$bundle, transfer$session,
     outputs = names(transfer$run$outputs), created_by = "synthetic-contract")
-  stopifnot(all(promoted$promoted$status == "ok"))
+  transfer_rows <- promoted$promoted[
+    promoted$promoted$run_id == transfer$run$run_id, ]
+  stopifnot(setequal(transfer_rows$output, names(transfer$run$outputs)),
+    all(transfer_rows$status == "ok"))
   TRUE
 }
 
