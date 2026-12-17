@@ -43,7 +43,10 @@
         "type": "object",
         "properties": {
           "holdout_group_field": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "default": "orig.ident",
             "minLength": 1
           },
@@ -91,7 +94,10 @@
             }
           },
           "primary_continuous_key": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "default": null,
             "minLength": 1
           },
@@ -293,17 +299,17 @@
           {
             "name": "k_values",
             "type": "list",
-            "help": "Neighbor k values."
+            "help": "Neighbor counts to compare in held-out groups. Include primary_k among the candidates."
           },
           {
             "name": "primary_k",
             "type": "int",
-            "help": "Primary neighbor k."
+            "help": "Neighbor count used to calibrate the primary support rule. Match this count during transfer."
           },
           {
             "name": "distance_statistic",
             "type": "choice",
-            "help": "Support distance statistic."
+            "help": "Distance summary over the nearest reference cells used for calibrating support."
           },
           {
             "name": "support_quantiles",
@@ -329,23 +335,23 @@
         "outputs": [
           {
             "name": "calibration",
-            "description": "Reference-map calibration calibration artifact."
+            "description": "Retained model linking the reference space to held-out support thresholds used during transfer."
           },
           {
             "name": "heldout_predictions",
-            "description": "Reference-map calibration heldout_predictions artifact."
+            "description": "Predicted labels and values for cells excluded with their holdout group during calibration."
           },
           {
             "name": "calibration_metrics",
-            "description": "Reference-map calibration calibration_metrics artifact."
+            "description": "Prediction performance across neighborhood sizes for evaluating the reference."
           },
           {
             "name": "thresholds",
-            "description": "Reference-map calibration thresholds artifact."
+            "description": "Distance cutoffs derived from the requested quantiles of held-out neighbor distances."
           },
           {
             "name": "coverage_limitations",
-            "description": "Reference-map calibration coverage_limitations artifact."
+            "description": "Reference groups or outputs with limited support in held-out evaluation."
           }
         ]
       }
@@ -382,7 +388,10 @@
         "type": "object",
         "properties": {
           "dims": {
-            "type": ["array", "null"],
+            "type": [
+              "array",
+              "null"
+            ],
             "default": null,
             "uniqueItems": true,
             "items": {
@@ -391,11 +400,17 @@
             }
           },
           "supported_threshold": {
-            "type": ["number", "null"],
+            "type": [
+              "number",
+              "null"
+            ],
             "minimum": 0
           },
           "out_of_reference_threshold": {
-            "type": ["number", "null"],
+            "type": [
+              "number",
+              "null"
+            ],
             "minimum": 0
           },
           "support_output_key": {
@@ -409,7 +424,10 @@
             "minLength": 1
           },
           "continuous_output_keys": {
-            "type": ["array", "null"],
+            "type": [
+              "array",
+              "null"
+            ],
             "default": null,
             "uniqueItems": true,
             "items": {
@@ -433,7 +451,11 @@
                 ]
               },
               "accepted_annotation_values": {
-                "type": ["array", "string", "null"],
+                "type": [
+                  "array",
+                  "string",
+                  "null"
+                ],
                 "default": null,
                 "minItems": 1,
                 "uniqueItems": true,
@@ -744,35 +766,35 @@
         "outputs": [
           {
             "name": "support_call",
-            "description": "Reference-map transfer support_call artifact."
+            "description": "Support category per query cell based on its distances to the reference."
           },
           {
             "name": "accepted_annotation",
-            "description": "Reference-map transfer accepted_annotation artifact."
+            "description": "Transferred categorical label after applying the acceptance criteria."
           },
           {
             "name": "numeric_outputs",
-            "description": "Reference-map transfer numeric_outputs artifact."
+            "description": "Transferred continuous values by query cell and output key after gating."
           },
           {
             "name": "per_query_summary",
-            "description": "Reference-map transfer per_query_summary artifact."
+            "description": "Neighbor evidence and support decision for each query cell."
           },
           {
             "name": "categorical_estimates",
-            "description": "Reference-map transfer categorical_estimates artifact."
+            "description": "Candidate label estimates and voting evidence before interpreting accepted labels."
           },
           {
             "name": "continuous_estimates",
-            "description": "Reference-map transfer continuous_estimates artifact."
+            "description": "Numeric predictions with local reference evidence for each requested key."
           },
           {
             "name": "continuous_acceptance",
-            "description": "Reference-map transfer continuous_acceptance artifact."
+            "description": "Per-query and per-key ledger of accepted or withheld estimates and reasons, usable by trajectory_occupancy."
           },
           {
             "name": "grouped_summary",
-            "description": "Reference-map transfer grouped_summary artifact."
+            "description": "Counts summarizing transfer results across query groups and support outcomes."
           }
         ]
       }

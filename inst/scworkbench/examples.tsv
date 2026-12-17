@@ -1,0 +1,3 @@
+operation	file	arguments
+scwbreferencemap::reference_map_calibrate	mapping.R	-
+scwbreferencemap::reference_map_transfer	mapping.R	-

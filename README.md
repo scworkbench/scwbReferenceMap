@@ -83,3 +83,23 @@ and set `include_query = FALSE`. Use `wb_ref_run(run_id, "neighbors")` in the
 same session or `wb_ref_artifact(artifact_id, "neighbors")` after promotion.
 Refer to the promoted calibration with
 `wb_ref_artifact(calibration_id, "calibration")`.
+
+## Executable operation examples
+
+* [mapping.R](inst/examples/mapping.R) — Hold out donors, calibrate support and inspect query-level transfer decisions. Also requires scwbRepresentation.
+
+Each script creates a temporary bundle. The small datasets and computation
+budgets demonstrate the interfaces. Choose settings appropriate to the
+scientific question before analyzing real data.
+
+After installing the pack and its dependencies, run an example from the
+repository root in a fresh process.
+
+```sh
+Rscript --vanilla inst/examples/mapping.R
+```
+
+The [operation index](inst/scworkbench/examples.tsv) links every operation
+to its installed example. With this pack active, use
+`wb$guide("scwbreferencemap::reference_map_calibrate")` in scwbClient to see the call template,
+argument guidance and installed script path.
