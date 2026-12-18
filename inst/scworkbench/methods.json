@@ -1,0 +1,34 @@
+{
+  "scwbreferencemap::reference_map_calibrate": {
+    "purpose": "Leave one configured metadata category out at a time to calibrate reference-space support and optional transfer behavior.",
+    "assumptions": "At least two split categories must be available. Choose categories reflecting the intended transfer setting.",
+    "algorithm": "Hold each category out, predict from the remaining reference and pool held-out distance summaries.",
+    "definition": "Compute the median distance over primary neighbours and take the two requested type 7 quantiles of held-out distances as support thresholds.",
+    "outputs": "calibration — Retained model linking the reference space to held-out support thresholds used during transfer. heldout_predictions — Predicted labels and values for cells excluded with their holdout group during calibration. calibration_metrics — Prediction performance across neighborhood sizes for evaluating the reference. thresholds — Distance cutoffs derived from the requested quantiles of held-out neighbor distances. coverage_limitations — Reference groups or outputs with limited support in held-out evaluation.",
+    "computation": "CPU computation over ordered neighbours and optional annotation or numeric reference values.",
+    "reproducibility": "Record the reference space, split field, ordered cells, distance metric, k values and gates.",
+    "compatibility": "Keep the resulting calibration linked to the exact reference and neighbour settings used for transfer.",
+    "limitations": "An annotation absent during training cannot be calibrated for that split. Inspect coverage_limitations.",
+    "references": "R stats quantile type 7 and median. See the installed reference mapping example.",
+    "capabilities": {
+      "stage": "calibration",
+      "split": "leave_one_category_out"
+    }
+  },
+  "scwbreferencemap::reference_map_transfer": {
+    "purpose": "Authenticate a query-to-reference ledger against a frozen calibration, classify support, and transfer optional values.",
+    "assumptions": "Use a frozen calibration, compatible ordered query-to-reference neighbours and reference keys.",
+    "algorithm": "Classify the primary median distance using supported and out-of-reference thresholds. Evaluate annotation votes and continuous weighted medians at the requested k values.",
+    "definition": "At each k use exp(-(distance / kth_distance)^2), restricting weight to exact matches when the kth distance is zero. Continuous estimates can require an accepted annotation and minimum confidence.",
+    "outputs": "support_call — Support category per query cell based on its distances to the reference. accepted_annotation — Transferred categorical label after applying the acceptance criteria. numeric_outputs — Transferred continuous values by query cell and output key after gating. per_query_summary — Neighbor evidence and support decision for each query cell. categorical_estimates — Candidate label estimates and voting evidence before interpreting accepted labels. continuous_estimates — Numeric predictions with local reference evidence for each requested key. continuous_acceptance — Per-query and per-key ledger of accepted or withheld estimates and reasons, usable by trajectory_occupancy. grouped_summary — Counts summarizing transfer results across query groups and support outcomes.",
+    "computation": "CPU computation over ordered neighbours and optional annotation or numeric reference values.",
+    "reproducibility": "Record the reference space, split field, ordered cells, distance metric, k values and gates.",
+    "compatibility": "The raw estimate and accepted value serve different purposes. Inspect withholding reasons and explicit threshold overrides.",
+    "limitations": "Votes express agreement among neighbours. Borderline support, absent annotations and novel states warrant review.",
+    "references": "R stats quantile type 7 and median. See the installed reference mapping example.",
+    "capabilities": {
+      "stage": "transfer",
+      "estimator": "weighted_median"
+    }
+  }
+}
