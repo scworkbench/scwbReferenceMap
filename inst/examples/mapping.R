@@ -77,7 +77,7 @@ reference_map_neighbors <- function(x) {
   wb_session_run_op(wb_session_new(), x$bundle,
     "scwbrepresentation::knn_neighbors",
     inputs = list(space = "union", query_cells = x$query_cells,
-      candidate_cells = x$reference_cells, k = 3L, include_query = FALSE,
+      candidate_cells = x$reference_cells, k = 3L, include_self = FALSE,
       space_chunk_size = 2L, min_cells = 1L))
 }
 reference_map_promote_calibration <- function(x, calibration) {

@@ -79,7 +79,7 @@ while the query space supplies the selected axis. See
 A ledger can come from `scwbrepresentation::knn_neighbors`. Run it on a union
 in the same coordinate frame, supplying query and candidate cell IDs in the
 order of their respective spaces. Request at least the largest calibrated k
-and set `include_query = FALSE`. Use `wb_ref_run(run_id, "neighbors")` in the
+and use disjoint query and reference IDs. Each query excludes itself by default. Use `wb_ref_run(run_id, "neighbors")` in the
 same session or `wb_ref_artifact(artifact_id, "neighbors")` after promotion.
 Refer to the promoted calibration with
 `wb_ref_artifact(calibration_id, "calibration")`.
