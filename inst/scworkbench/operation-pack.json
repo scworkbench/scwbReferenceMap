@@ -376,7 +376,8 @@
         {
           "name": "neighbors",
           "kind": "obs_table",
-          "participation": "reference"
+          "participation": "reference",
+          "table_selection": [{"type": "knn_neighbors", "columns": {"query_cell_id": "character", "cell_id": "character", "distance": "numeric", "neighbor_rank": "numeric"}}]
         },
         {
           "name": "calibration",
