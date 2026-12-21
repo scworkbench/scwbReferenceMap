@@ -1,3 +1,31 @@
+# Check the public view with both optional families present and each absent.
+.reference_map_check_fields <- function(x, calibration, transfer) {
+  check <- function(op, run) {
+    declared <- wb_op_interface(paste0("scwbreferencemap::reference_map_", op))$produces
+    for (name in names(run$outputs)) {
+      result <- run$outputs[[name]]
+      if (result$kind != "obs_table") next
+      columns <- declared[[name]]$columns
+      types <- vapply(columns, `[[`, "", "type")
+      if (name == "heldout_predictions") {
+        # The fixture has k = 2, 3 and a single continuous key.
+        expand <- function(patterns) unlist(lapply(c("2", "3"), function(k) {
+          pair <- types[patterns]
+          names(pair) <- sub("{key}", "trajectory", sub("{k}", k, names(pair), fixed = TRUE), fixed = TRUE)
+          pair
+        }))
+        types <- c(types[1:3], if (!is.null(x$annotation)) expand(4:5),
+                   if (!is.null(x$continuous)) expand(6:7))
+      }
+      actual <- vapply(result$table, typeof, "")
+      stopifnot(identical(names(types), names(actual)),
+                all(actual == types | (types == "numeric" & actual %in% c("double","integer"))))
+    }
+  }
+  check("calibrate", calibration$run)
+  check("transfer", transfer$run)
+}
+
 test_reference_map_end_to_end_contract <- function() {
   x <- reference_map_fixture(); on.exit(reference_map_close(x), add = TRUE)
   space_before <- wb_space(x$bundle, "reference")
@@ -29,6 +57,7 @@ test_reference_map_end_to_end_contract <- function() {
       cols = c("cell_id", "donor")), metadata_before))
   retained <- reference_map_promote_calibration(x, calibration)
   transfer <- reference_map_transfer(x, retained$model_id)
+  .reference_map_check_fields(x, calibration, transfer)
   summary <- transfer$run$outputs$per_query_summary$table
   expected <- reference_map_ledger(x)$table
   expected_distance <- as.numeric(tapply(expected$distance,
@@ -152,6 +181,7 @@ test_reference_map_optional_modes_and_negatives_contract <- function() {
     stopifnot(nrow(calibration$run$outputs$heldout_predictions$table) == 12L)
     retained <- reference_map_promote_calibration(x, calibration)
     transfer <- reference_map_transfer(x, retained$model_id)
+    .reference_map_check_fields(x, calibration, transfer)
     if (mode == "annotation") stopifnot(
       nrow(transfer$run$outputs$accepted_annotation$table) == 2L,
       all(is.na(transfer$run$outputs$continuous_estimates$table$reference_key)))

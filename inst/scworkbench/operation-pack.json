@@ -339,19 +339,47 @@
           },
           {
             "name": "heldout_predictions",
-            "description": "Predicted labels and values for cells excluded with their holdout group during calibration."
+            "description": "Predicted labels and values for cells excluded with their holdout group during calibration.",
+            "columns": [
+              {"name": "cell_id", "type": "character", "description": "Full identifier of the held-out reference cell."},
+              {"name": "holdout_category", "type": "character", "description": "Group omitted from the training reference."},
+              {"name": "distance_statistic", "type": "double", "description": "Median distance to the first primary_k reference neighbours."},
+              {"name": "annotation_k{k}", "type": "character", "description": "Winning annotation among the first k neighbours.", "when": "For each k in increasing k_values when reference_annotation is supplied. Prediction and correctness alternate."},
+              {"name": "annotation_correct_k{k}", "type": "logical", "description": "Whether this prediction matches a known annotation for the held-out cell.", "when": "For each k in increasing k_values when reference_annotation is supplied. Prediction and correctness alternate."},
+              {"name": "{key}_estimate_k{k}", "type": "double", "description": "Weighted median prediction for the held-out signal.", "when": "For each reference_continuous key in input order and each increasing k in k_values. Estimate and error alternate."},
+              {"name": "{key}_absolute_error_k{k}", "type": "double", "description": "Absolute difference from the known signal, missing without a measured value.", "when": "For each reference_continuous key in input order and each increasing k in k_values. Estimate and error alternate."}
+            ]
           },
           {
             "name": "calibration_metrics",
-            "description": "Prediction performance across neighborhood sizes for evaluating the reference."
+            "description": "Prediction performance across neighborhood sizes for evaluating the reference.",
+            "columns": [
+              {"name": "metric", "type": "character", "description": "Count of calibrated cells, annotation accuracy or median absolute error."},
+              {"name": "key", "type": "character", "description": "Signal being evaluated, reference_annotation for labels or all for the cell count."},
+              {"name": "k", "type": "integer", "description": "Neighbour count for the metric, missing for the calibrated cell count."},
+              {"name": "value", "type": "numeric", "description": "Metric in count, fraction or reference signal units."}
+            ]
           },
           {
             "name": "thresholds",
-            "description": "Distance cutoffs derived from the requested quantiles of held-out neighbor distances."
+            "description": "Distance cutoffs derived from the requested quantiles of held-out neighbor distances.",
+            "columns": [
+              {"name": "role", "type": "character", "description": "Upper boundary of supported or borderline reference distances."},
+              {"name": "quantile", "type": "double", "description": "Requested cumulative probability of the calibration distances."},
+              {"name": "threshold", "type": "double", "description": "Distance at the requested quantile."},
+              {"name": "statistic", "type": "character", "description": "Name of the distance statistic used in calibration."},
+              {"name": "primary_k", "type": "integer", "description": "Neighbours used to calculate each median distance."}
+            ]
           },
           {
             "name": "coverage_limitations",
-            "description": "Reference groups or outputs with limited support in held-out evaluation."
+            "description": "Reference groups or outputs with limited support in held-out evaluation.",
+            "columns": [
+              {"name": "holdout_category", "type": "character", "description": "Group omitted from the training reference."},
+              {"name": "n_held_out", "type": "integer", "description": "Cells assigned to this holdout group."},
+              {"name": "n_training", "type": "integer", "description": "Reference cells remaining for training, missing for uncalibrated cells."},
+              {"name": "absent_annotation_categories", "type": "character", "description": "Training labels missing from this fold, separated by vertical bars, or not_calibrated for missing groups."}
+            ]
           }
         ]
       }
@@ -771,7 +799,12 @@
           },
           {
             "name": "accepted_annotation",
-            "description": "Transferred categorical label after applying the acceptance criteria."
+            "description": "Transferred categorical label after applying the acceptance criteria.",
+            "columns": [
+              {"name": "query_cell_id", "type": "character", "description": "Full identifier of the mapped query cell."},
+              {"name": "output_key", "type": "character", "description": "Configured name of the transferred result."},
+              {"name": "value", "type": "character", "description": "Accepted primary neighbourhood annotation. Withheld cells have no row."}
+            ]
           },
           {
             "name": "numeric_outputs",
@@ -779,23 +812,70 @@
           },
           {
             "name": "per_query_summary",
-            "description": "Neighbor evidence and support decision for each query cell."
+            "description": "Neighbor evidence and support decision for each query cell.",
+            "columns": [
+              {"name": "query_cell_id", "type": "character", "description": "Full identifier of the mapped query cell."},
+              {"name": "support_call", "type": "character", "description": "Reference support class assigned by the distance thresholds."},
+              {"name": "distance_statistic", "type": "double", "description": "Median distance to the first primary_k reference neighbours."},
+              {"name": "supported_threshold", "type": "double", "description": "Upper distance limit for supported queries."},
+              {"name": "out_of_reference_threshold", "type": "double", "description": "Distance above which a query lies outside the reference."},
+              {"name": "accepted_annotation", "type": "character", "description": "Transferred annotation, missing when withheld or unavailable."},
+              {"name": "confidence", "type": "double", "description": "Fraction of weighted votes for the winning annotation."},
+              {"name": "top_two_margin", "type": "double", "description": "Difference between the two highest weighted vote fractions."},
+              {"name": "normalized_entropy", "type": "double", "description": "Vote entropy divided by the log of the reference category count."},
+              {"name": "cross_k_agreement", "type": "double", "description": "Fraction of neighbour counts agreeing with the primary annotation."},
+              {"name": "primary_continuous_key", "type": "character", "description": "Reference signal selected for the primary summary."},
+              {"name": "primary_continuous_value", "type": "double", "description": "Accepted primary signal estimate, missing when withheld or unavailable."}
+            ]
           },
           {
             "name": "categorical_estimates",
-            "description": "Candidate label estimates and voting evidence before interpreting accepted labels."
+            "description": "Candidate label estimates and voting evidence before interpreting accepted labels.",
+            "columns": [
+              {"name": "query_cell_id", "type": "character", "description": "Full identifier of the mapped query cell."},
+              {"name": "k", "type": "integer", "description": "Number of nearest reference cells used for this estimate."},
+              {"name": "raw_prediction", "type": "character", "description": "Winning label before applying support criteria."},
+              {"name": "confidence", "type": "double", "description": "Fraction of weighted votes for the winning annotation."},
+              {"name": "top_two_margin", "type": "double", "description": "Difference between the two highest weighted vote fractions."},
+              {"name": "normalized_entropy", "type": "double", "description": "Vote entropy divided by the log of the reference category count."}
+            ]
           },
           {
             "name": "continuous_estimates",
-            "description": "Numeric predictions with local reference evidence for each requested key."
+            "description": "Numeric predictions with local reference evidence for each requested key.",
+            "columns": [
+              {"name": "query_cell_id", "type": "character", "description": "Full identifier of the mapped query cell."},
+              {"name": "reference_key", "type": "character", "description": "Continuous signal in the reference family."},
+              {"name": "k", "type": "integer", "description": "Number of nearest reference cells used for this estimate."},
+              {"name": "weighted_q25", "type": "double", "description": "Weighted lower quartile among the selected neighbours."},
+              {"name": "raw_estimate", "type": "double", "description": "Weighted median before applying acceptance criteria."},
+              {"name": "weighted_q75", "type": "double", "description": "Weighted upper quartile among the selected neighbours."},
+              {"name": "iqr", "type": "double", "description": "Difference between weighted upper and lower quartiles."},
+              {"name": "n_non_missing", "type": "integer", "description": "Selected neighbours with a measured signal."},
+              {"name": "cross_k_sensitivity", "type": "double", "description": "Largest absolute deviation from the primary estimate over tested k values."}
+            ]
           },
           {
             "name": "continuous_acceptance",
-            "description": "Per-query and per-key ledger of accepted or withheld estimates and reasons, usable by trajectory_occupancy."
+            "description": "Per-query and per-key ledger of accepted or withheld estimates and reasons, usable by trajectory_occupancy.",
+            "columns": [
+              {"name": "query_cell_id", "type": "character", "description": "Full identifier of the mapped query cell."},
+              {"name": "reference_key", "type": "character", "description": "Continuous signal in the reference family."},
+              {"name": "output_key", "type": "character", "description": "Configured name of the transferred result."},
+              {"name": "accepted", "type": "logical", "description": "Whether the primary estimate passed the configured policy."},
+              {"name": "acceptance_reason", "type": "character", "description": "Acceptance or the reason for withholding this estimate."},
+              {"name": "raw_estimate", "type": "double", "description": "Primary weighted median before gating."},
+              {"name": "accepted_value", "type": "double", "description": "Primary estimate when accepted, otherwise missing."}
+            ]
           },
           {
             "name": "grouped_summary",
-            "description": "Counts summarizing transfer results across query groups and support outcomes."
+            "description": "Counts summarizing transfer results across query groups and support outcomes.",
+            "columns": [
+              {"name": "support_call", "type": "character", "description": "Reference support category, including categories with no queries."},
+              {"name": "n_query", "type": "integer", "description": "Number of queries in the category."},
+              {"name": "proportion", "type": "double", "description": "Fraction of all queries in this category."}
+            ]
           }
         ]
       }
