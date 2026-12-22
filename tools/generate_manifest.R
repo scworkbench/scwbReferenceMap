@@ -16,8 +16,10 @@ identity <- function(name, probe, spec, package = sub("_runtime$", "", name),
   version = list(scheme = "r_package_version_constraint_v1",
     specifier = spec), disposition = disposition, import_probe = probe)
 input <- function(name, kind, required = TRUE, participation = "selected",
-                  read_mode = NULL) {
+                  read_mode = NULL, value_kind = NULL) {
   out <- list(name = name, kind = kind, participation = participation)
+  if (!is.null(value_kind)) out$vector_contract <- list(role = "any",
+    value_kinds = list(value_kind))
   if (!required) out$required <- FALSE
   if (!is.null(read_mode)) out$read_mode <- read_mode
   out
@@ -87,8 +89,8 @@ calibrate <- list(
   runner = ".run_reference_map_calibrate",
   inputs = list(input("reference_matrix", "matrix", read_mode = "metadata_only"),
     input("reference_space", "space"),
-    input("reference_annotation", "cell_vector", FALSE),
-    input("reference_continuous", "cell_vector_family", FALSE)),
+    input("reference_annotation", "cell_vector", FALSE, value_kind = "categorical"),
+    input("reference_continuous", "cell_vector_family", FALSE, value_kind = "continuous")),
   params_schema = list(type = "object", properties = calibration_params,
     additionalProperties = FALSE),
   registry_reads = list(list(name = "holdout_metadata",

@@ -305,3 +305,23 @@ test_reference_map_replay_promotion_reopen_contract <- function() {
       lineage$nodes$id))
   TRUE
 }
+
+test_reference_map_calibration_vector_contracts <- function() {
+  reference_map_activate_pack()
+  slots <- wb_op_interface("scwbreferencemap::reference_map_calibrate")$inputs
+  for (name in c("reference_annotation", "reference_continuous")) {
+    slot <- slots[[name]]
+    expected <- if (name == "reference_annotation") "categorical" else "continuous"
+    stopifnot(isFALSE(slot$required), identical(slot$vector_contract$role, "any"),
+      identical(unlist(slot$vector_contract$value_kinds, use.names = FALSE), expected))
+  }
+  x <- reference_map_fixture()
+  on.exit(reference_map_close(x))
+  x$annotation <- wb_prim_cell_vector(
+    stats::setNames(as.double(seq_along(x$reference_cells)), x$reference_cells),
+    value_type = "continuous")
+  failure <- tryCatch(reference_map_calibrate(x), error = identity)
+  stopifnot(inherits(failure, "error"),
+    grepl("reference_annotation requires categorical", conditionMessage(failure), fixed = TRUE))
+  TRUE
+}

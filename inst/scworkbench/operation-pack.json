@@ -28,12 +28,14 @@
         },
         {
           "name": "reference_annotation",
+          "vector_contract": {"role": "any", "value_kinds": ["categorical"]},
           "kind": "cell_vector",
           "participation": "selected",
           "required": false
         },
         {
           "name": "reference_continuous",
+          "vector_contract": {"role": "any", "value_kinds": ["continuous"]},
           "kind": "cell_vector_family",
           "participation": "selected",
           "required": false
