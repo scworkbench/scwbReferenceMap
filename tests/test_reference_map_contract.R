@@ -150,6 +150,7 @@ test_reference_map_continuous_acceptance_contract <- function() {
         "out_of_reference")),
     all(is.na(unavailable_acceptance$raw_estimate)))
 
+  wb_session_discard(transfer$session)
   invalid <- try(reference_map_transfer(x, retained$model_id,
     continuous_acceptance = list(mode = "support_and_annotation",
       accepted_annotation_values = "unknown", minimum_annotation_confidence = .5)),
@@ -268,6 +269,7 @@ test_reference_map_replay_promotion_reopen_contract <- function() {
     ledger_promotion$promoted$output == "neighbors"]
   ledger <- wb_ref_artifact(neighbor_id, "neighbors")
   first <- reference_map_transfer(x, retained$model_id, ledger)
+  wb_session_discard(first$session)
   second <- reference_map_transfer(x, retained$model_id, ledger)
   stopifnot(identical(first$run$outputs, second$run$outputs),
     identical(first$run$outputs$per_query_summary$table$query_cell_id,
@@ -281,7 +283,7 @@ test_reference_map_replay_promotion_reopen_contract <- function() {
   stopifnot(all(vapply(operation$promotion_closure, function(value)
     setequal(unlist(value, use.names = FALSE), names(first$run$outputs)),
     logical(1))))
-  promoted <- wb_session_promote_current(x$bundle, first$session,
+  promoted <- wb_session_promote_current(x$bundle, second$session,
     outputs = names(first$run$outputs), created_by = "synthetic-closure")
   stopifnot(all(promoted$promoted$status == "ok"),
     setequal(promoted$promoted$output, names(first$run$outputs)),

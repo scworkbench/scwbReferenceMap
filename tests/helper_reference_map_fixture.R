@@ -110,6 +110,9 @@ reference_map_transfer <- function(x, model_id, ledger = NULL,
   if (is.null(ledger)) {
     neighbors <- reference_map_neighbors(x)
     session <- neighbors$session
+    # A rejected transfer leaves the neighbor session open.
+    handed_off <- FALSE
+    on.exit(if (!handed_off) wb_session_discard(session))
     ledger <- wb_ref_run(neighbors$run$run_id, "neighbors")
   }
   inputs <- list(
@@ -125,6 +128,8 @@ reference_map_transfer <- function(x, model_id, ledger = NULL,
     inputs$continuous_output_keys <- "mapped_trajectory"
   if (!is.null(continuous_acceptance))
     inputs$continuous_acceptance <- continuous_acceptance
-  wb_session_run_op(session, x$bundle,
+  result <- wb_session_run_op(session, x$bundle,
     "scwbreferencemap::reference_map_transfer", inputs = inputs)
+  handed_off <- TRUE
+  result
 }
