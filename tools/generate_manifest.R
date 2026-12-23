@@ -249,7 +249,7 @@ transfer <- list(
 manifest <- list(
   schema_version = "scworkbench.operation_pack.current",
   namespace = "scwbreferencemap",
-  package = list(name = "scwbReferenceMap", version = "0.2.0"),
+  package = list(name = "scwbReferenceMap", version = "0.2.1"),
   backend = "R",
   entry_point = "scwbReferenceMap::register_operation_pack",
   operations = list(calibrate, transfer))

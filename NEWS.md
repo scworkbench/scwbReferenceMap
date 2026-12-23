@@ -1,3 +1,9 @@
+# scwbReferenceMap 0.2.1
+
+- Index neighbours once for calibration and transfer. Keep within-query order.
+- Use preallocated columns and exhaustive distance comparisons for uncertain
+  calibration cutoffs, including floating-point near ties.
+
 # scwbReferenceMap 0.2.0
 
 - Added an optional continuous-acceptance policy that can require both

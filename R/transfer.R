@@ -35,8 +35,10 @@
   config <- calibration$configuration
   k_values <- as.integer(unlist(config$k_values, use.names = FALSE))
   primary_k <- as.integer(config$primary_k)
-  for (cell in query_cells) {
-    rows <- ledger[ledger$query_cell_id == cell, , drop = FALSE]
+  by_query <- .refmap_query_index(ledger, query_cells)
+  for (i in seq_along(query_cells)) {
+    cell <- query_cells[[i]]
+    rows <- ledger[by_query[[i]], , drop = FALSE]
     .refmap_assert(identical(rows$neighbor_rank, seq_len(nrow(rows))) &&
         nrow(rows) >= max(k_values) && !anyDuplicated(rows$cell_id),
       "Neighbor ranks are incomplete, duplicated, or out of order.")
@@ -125,7 +127,7 @@
     continuous_names)
   for (i in seq_along(query_cells)) {
     cell <- query_cells[[i]]
-    rows <- ledger[ledger$query_cell_id == cell, , drop = FALSE]
+    rows <- ledger[by_query[[i]], , drop = FALSE]
     statistic <- .refmap_distance_statistic(rows$distance, primary_k)
     status <- if (statistic <= supported_threshold) "supported" else if (
       statistic <= out_threshold) "borderline" else "out_of_reference"

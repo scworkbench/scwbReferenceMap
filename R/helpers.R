@@ -35,7 +35,12 @@
   search <- min(nrow(candidate), keep + 1L)
   chunks <- scworkbench::wb_partition_axis(rownames(query),
     as.integer(chunk_size))
-  rows <- list(); cursor <- 0L
+  # Match the exact-search cutoff used for retained neighbour tables.
+  scale <- 1 + 8 * ncol(candidate) * .Machine$double.eps
+  selected_ids <- character(nrow(query) * keep)
+  distances <- numeric(length(selected_ids))
+  ranks <- seq_len(keep)
+  ids <- rownames(candidate)
   for (cells in chunks) {
     qi <- match(cells, rownames(query))
     nearest <- RANN::nn2(candidate, query[qi, , drop = FALSE], k = search,
@@ -53,7 +58,8 @@
         candidate[selected, , drop = FALSE])
       order_index <- order(distance, selected, method = "radix")
       selected <- selected[order_index]; distance <- distance[order_index]
-      if (search > keep && identical(distance[[keep]], distance[[keep + 1L]])) {
+      if (search < nrow(candidate) && (distance[[keep]] <= sqrt(.Machine$double.xmin) ||
+          distance[[keep + 1L]] <= distance[[keep]] * scale)) {
         distance <- .refmap_distance(query[qi[[j]], ], candidate)
         selected <- order(distance, seq_along(distance), method = "radix")
         selected <- selected[seq_len(keep)]
@@ -62,14 +68,14 @@
         selected <- selected[seq_len(keep)]
         distance <- distance[seq_len(keep)]
       }
-      cursor <- cursor + 1L
-      rows[[cursor]] <- data.frame(query_cell_id = cells[[j]],
-        neighbor_rank = seq_len(keep), cell_id = rownames(candidate)[selected],
-        distance = as.numeric(distance), stringsAsFactors = FALSE)
+      pos <- (qi[[j]] - 1) * keep + ranks
+      selected_ids[pos] <- ids[selected]
+      distances[pos] <- distance
     }
   }
-  out <- do.call(rbind, rows); rownames(out) <- NULL
-  out
+  data.frame(query_cell_id = rep(rownames(query), each = keep),
+    neighbor_rank = rep(ranks, nrow(query)), cell_id = selected_ids,
+    distance = distances, stringsAsFactors = FALSE)
 }
 
 .refmap_cell_vector <- function(value, cells, value_type) {
@@ -168,4 +174,12 @@
     "scwbreferencemap.reference_map_calibration.v1"),
     "Calibration artifact schema is unsupported.")
   value
+}
+
+# Preserve query order and within-query ranks, including interleaved rows.
+.refmap_query_index <- function(ledger, cells) {
+  groups <- match(ledger$query_cell_id, cells)
+  .refmap_assert(!anyNA(groups) && all(tabulate(groups, nbins = length(cells)) > 0L),
+    "Neighbor ledger differs from query cells.")
+  split(seq_along(groups), factor(groups, levels = seq_along(cells)))
 }

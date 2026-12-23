@@ -3,7 +3,7 @@
   "namespace": "scwbreferencemap",
   "package": {
     "name": "scwbReferenceMap",
-    "version": "0.2.0"
+    "version": "0.2.1"
   },
   "backend": "R",
   "entry_point": "scwbReferenceMap::register_operation_pack",

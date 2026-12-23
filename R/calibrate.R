@@ -59,8 +59,10 @@
     ledger <- .refmap_exact_knn(space[test_index, , drop = FALSE],
       space[train_index, , drop = FALSE], max(k_values),
       as.integer(params$query_chunk_size))
-    for (query in cells[test_index]) {
-      query_rows <- ledger[ledger$query_cell_id == query, , drop = FALSE]
+    by_query <- .refmap_query_index(ledger, cells[test_index])
+    for (ix in seq_along(test_index)) {
+      query <- cells[test_index[[ix]]]
+      query_rows <- ledger[by_query[[ix]], , drop = FALSE]
       row <- data.frame(cell_id = query, holdout_category = category,
         distance_statistic = .refmap_distance_statistic(query_rows$distance,
           primary_k), stringsAsFactors = FALSE)
